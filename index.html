@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Just Save</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+    .file-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      padding: 1rem;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+    .file-card:hover {
+      transform: scale(1.05);
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="p-6">
+  <h1 class="text-3xl font-bold mb-4 text-center">📁 Just Save</h1>
+
+  <div class="flex justify-center mb-6">
+    <input id="folderName" type="text" placeholder="Enter folder name..." class="px-3 py-2 rounded-l-md text-black" />
+    <button id="createFolderBtn" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-r-md">Create Folder</button>
+  </div>
+
+  <div id="foldersContainer" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></div>
+
+  <div class="flex justify-center mb-6">
+    <input type="file" id="fileInput" multiple class="hidden" />
+    <button id="uploadBtn" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md">Upload Files</button>
+  </div>
+
+  <div id="filesContainer" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const filesContainer = document.getElementById("filesContainer");
+    const folderNameInput = document.getElementById("folderName");
+    const createFolderBtn = document.getElementById("createFolderBtn");
+    const foldersContainer = document.getElementById("foldersContainer");
+
+    let currentFolder = "main";
+    let folders = JSON.parse(localStorage.getItem("folders")) || ["main"];
+    let files = JSON.parse(localStorage.getItem("files")) || {};
+
+    function saveData() {
+      localStorage.setItem("folders", JSON.stringify(folders));
+      localStorage.setItem("files", JSON.stringify(files));
+    }
+
+    function renderFolders() {
+      foldersContainer.innerHTML = "";
+      folders.forEach(folder => {
+        const folderDiv = document.createElement("div");
+        folderDiv.className = "file-card cursor-pointer";
+        folderDiv.innerHTML = `<p class="font-semibold">${folder}</p>`;
+        folderDiv.onclick = () => {
+          currentFolder = folder;
+          renderFiles();
+        };
+        foldersContainer.appendChild(folderDiv);
+      });
+    }
+
+    function renderFiles() {
+      filesContainer.innerHTML = "";
+      const folderFiles = files[currentFolder] || [];
+      folderFiles.forEach((fileData, i) => {
+        const fileCard = document.createElement("div");
+        fileCard.className = "file-card";
+        fileCard.innerHTML = `
+          <p>${fileData.name}</p>
+          <a href="${fileData.url}" target="_blank" class="text-blue-400 underline">Open</a><br>
+          <button class="bg-red-600 hover:bg-red-700 mt-2 px-2 py-1 rounded text-sm">Delete</button>
+        `;
+        fileCard.querySelector("button").onclick = () => {
+          folderFiles.splice(i, 1);
+          files[currentFolder] = folderFiles;
+          saveData();
+          renderFiles();
+        };
+        filesContainer.appendChild(fileCard);
+      });
+    }
+
+    uploadBtn.onclick = () => fileInput.click();
+
+    fileInput.onchange = (e) => {
+      const uploaded = e.target.files;
+      if (!files[currentFolder]) files[currentFolder] = [];
+      Array.from(uploaded).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          files[currentFolder].push({
+            name: file.name,
+            url: event.target.result
+          });
+          saveData();
+          renderFiles();
+        };
+        reader.readAsDataURL(file);
+      });
+    };
+
+    createFolderBtn.onclick = () => {
+      const name = folderNameInput.value.trim();
+      if (name && !folders.includes(name)) {
+        folders.push(name);
+        files[name] = [];
+        saveData();
+        renderFolders();
+        folderNameInput.value = "";
+      }
+    };
+
+    renderFolders();
+    renderFiles();
+  </script>
+</body>
+  </html>
